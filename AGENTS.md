@@ -1,12 +1,9 @@
 # Soltan Shahr — preview publishing
 
-This repository is میرو's game project. The playable web preview is published with GitHub Pages from the `main` branch (root folder):
-
+Playable preview (GitHub Pages, main branch root):
 **https://demahyar.github.io/soltan-shahr/**
 
-## Rules for Codex (and any coding agent)
-
-1. After finishing each stage/milestone of the game, commit and push the changes to the `main` branch of `DeMahyar/soltan-shahr`.
-2. The game entry point must be `index.html` in the repository root, so GitHub Pages serves it at the preview URL above. Keep asset paths relative (e.g. `./assets/...`), never absolute (`/assets/...`), because the site is served from the `/soltan-shahr/` subpath.
-3. After pushing, wait about a minute for GitHub Pages to rebuild, then give میرو the preview link https://demahyar.github.io/soltan-shahr/ in your reply so he can open and share it.
-4. Never commit secrets, tokens, or API keys to this public repository.
+- Root `index.html` is the built single-file game (`npm run portable` output). After each stage, rebuild it and push it so the preview updates.
+- Game art is stored as `web/art/*.webp.b64` (base64 text) because the Muse GitHub connector cannot push binary files; `scripts/build.mjs` decodes them back to `.webp` during build.
+- After pushing, wait about a minute and give میرو the preview link above.
+- Never commit secrets or tokens to this public repository.

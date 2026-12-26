@@ -1,0 +1,8 @@
+<resources>
+  <style name="GameTheme" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#122e27</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowFullscreen">true</item>
+    <item name="android:navigationBarColor">#122e27</item>
+  </style>
+</resources>

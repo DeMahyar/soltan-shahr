@@ -1,0 +1,56 @@
+// Drawn at 40 units. The small HUD emblems use ink, leather, brass and enamel.
+// Single-colour reliefs inherit their foreground from the active navigation item.
+const strokes = {
+  home: 'M2 19 18 5Q20 3 22 5L38 19L33 19V34Q33 36 31 36H24V24H16V36H9Q7 36 7 34V19ZM28 9V6H32V13',
+  case: 'M14 11V8Q14 5 17 5H23Q26 5 26 8V11M4 20V32Q4 35 8 35H32Q36 35 36 32V20M18 22H8Q3 22 3 17V14Q3 11 7 11H33Q37 11 37 14V17Q37 22 32 22H22M18 19H22V25H18Z',
+  phone: 'M12 3H28Q32 3 32 7V33Q32 37 28 37H12Q8 37 8 33V7Q8 3 12 3M16 4L17 6H23L24 4M19 32H21',
+  profile:
+    'M28 12C28 17 24 22 20 22S12 17 12 12C12 1 28 1 28 12ZM4 35Q5 26 15 24Q20 27 25 24Q35 26 36 35Z',
+  cash: 'M19 11a9 4 0 1 0 18 0a9 4 0 1 0-18 0M19 11V16M37 11V27Q37 31 27 31M37 16Q37 20 24 20M37 22Q37 25 27 25M3 21a10 4 0 1 0 20 0a10 4 0 1 0-20 0M3 21V32C3 38 23 38 23 32V21M3 26C3 32 23 32 23 26',
+  gear: 'M16 3H24L25 8L28 9L33 7L37 14L33 17V22L37 25L33 32L28 30L25 32L24 37H16L15 32L11 30L7 32L3 25L7 22V17L3 14L7 7L12 9L15 8ZM26.5 20A6.5 6.5 0 1 0 13.5 20A6.5 6.5 0 1 0 26.5 20Z',
+  calendar: 'M6 17H34M13 4V10M27 4V10M9 8H31Q35 8 35 12V31Q35 35 31 35H9Q5 35 5 31V12Q5 8 9 8',
+  profilePin:
+    'M7 16Q7 4 20 4Q33 4 33 16C33 24 20 37 20 37S7 24 7 16ZM25 16A5 5 0 1 0 15 16A5 5 0 1 0 25 16',
+  shirt: 'M14 5L4 10L1 18L9 22L11 16V35H29V16L31 22L39 18L36 10L26 5M14 5Q20 16 26 5M11 31H29',
+  moon: 'M19 4A16 16 0 1 0 36 22Q15 27 19 4M30 4V14M25 9H35',
+  stress: 'M31 31C39 24 34 9 24 8M16 8C5 9 2 24 9 31M3 36Q20 31 37 36M22 4L15 18H24L17 28',
+  book: 'M20 11Q12 6 3 8V32Q12 30 20 35Q28 30 37 32V8Q29 6 20 11V35M9 15L14 16M9 21L14 22M26 16L31 15M26 22L31 21',
+  gift: 'M5 22V35H35V22M3 14H37V22H3ZM20 14V35M20 14C0 16 11 -7 20 14C29 -7 40 16 20 14',
+  star: 'M20 3L25 14L37 16L28 24L30 36L20 30L10 36L12 24L3 16L15 14Z',
+  tea: 'M6 12L9 25Q10 30 15 30H22Q27 30 28 25L31 12ZM31 15Q37 13 37 19Q37 25 29 25M3 35H35M15 7Q13 4 16 2M21 7Q19 4 22 2',
+  trophy: 'M11 5H29C29 32 11 32 11 5ZM11 9H4Q4 19 14 19M29 9H36Q36 19 26 19M20 25V32M12 35Q20 30 28 35',
+  crown: 'M4 11L13 19L20 6L27 19L36 11L32 29H8ZM9 34H31M20 21V24',
+  tree: 'M20 37V19M20 26L14 20M20 23L26 18M15 29C1 33 1 17 8 15C9 1 27 -3 32 15C39 19 39 33 25 29M11 37H29',
+  box: 'M4 11L20 4L36 11V29L20 36L4 29ZM4 11L20 18L36 11M20 18V36M12 8L28 15V22',
+  laptop: 'M6 27V7H34V27ZM6 27L2 33H38L34 27M17 30H23M13 19L18 14M19 21L26 14',
+  car: 'M4 23L10 10Q20 7 30 10L36 23V32H31V29H9V32H4ZM7 18H33M9 23L13 24M27 24L31 23',
+  bike: 'M2 27a6 6 0 1 0 12 0a6 6 0 1 0-12 0M25 27a6 6 0 1 0 12 0a6 6 0 1 0-12 0M31 27L25 9H21M23 15L16 17L6 15M10 17L18 27H21L27 17',
+  shop: 'M5 21V35H35V21M3 15L8 6H32L37 15Q37 22 29 18Q24 22 20 18Q16 22 11 18Q3 22 3 15M10 35V24H17V35M22 24H30V30H22Z',
+  right: 'M15 8L27 20L15 32',
+  left: 'M25 8L13 20L25 32',
+  close: 'M10 10L30 30M10 30L30 10',
+  check: 'M5 21L15 30L35 9',
+  lock: 'M11 17V13C11 1 29 1 29 13V17M8 17H32V35H8ZM20 24V28',
+  play: 'M11 6Q11 4 14 6L33 19Q35 20 33 21L14 34Q11 36 11 34Z',
+  pause: 'M10 7H16V33H10ZM24 7H30V33H24Z',
+}
+strokes.pin = strokes.profilePin
+const enamel = {
+  wallet:
+    '<path fill="#915938" d="M3 11Q3 8 7 7L27 2Q30 2 30 5V13H4Z"/><path d="M8 10L27 6V12" fill="#ecd49d"/><path fill="#c68e56" d="M3 10Q4 12 8 12H33Q36 12 36 16V32Q36 36 32 36H8Q3 36 3 31Z"/><path d="M7 15H32M7 32H32" stroke="#f8ce90" stroke-dasharray="2 2" stroke-width=".95"/><path fill="#9d643a" d="M37 20H27C21 20 21 29 27 29H37Z"/><path d="M27 24.5H28" stroke="#fde2a7" stroke-width="3"/>',
+  heart:
+    '<path d="M20 9C10-4 -5 11 6 22L20 36L34 22C45 10 30-4 20 9Z" fill="#c64b48"/><path d="M5 18C2 4 17 4 20 12C26 4 35 6 35 15Q24 11 5 18" fill="#e77169" stroke="none"/><path d="M5 20H12L15 15L19 25L22 18L24 20H35" stroke="#ffedcd" stroke-width="1.8"/>',
+  bolt: '<path d="M15 3H31L23 16H34L12 38L17 23H6Z" fill="#e4a734"/><path fill="#ffda74" stroke="none" d="M16 5H27L18 18H29L15 30L20 21H9Z"/>',
+  smile:
+    '<circle cx="20" cy="20" r="17" fill="#daa249"/><path d="M4.6 20a15.4 15.4 0 1 1 30.8 0Q20 39 4.6 20" fill="#f3cb73" stroke="none"/><path d="M14 14V17M26 14V17M11 23Q20 35 29 23" stroke-width="3"/>',
+  coin: '<path d="M4 10H36V30C36 38 4 38 4 30Z" fill="#cb8c30"/><path d="M4 17C4 25 36 25 36 17M4 24C4 32 36 32 36 24"/><ellipse cx="20" cy="10" rx="16" ry="6" fill="#f6d184"/><path stroke-width="1.2" stroke="#ffe0a2" d="M10 18L9 31M15 19V33M23 19V33"/><path d="M11 10Q20 6 29 10Q20 14 11 10" stroke="#ba8037" stroke-width="1.2"/>',
+  tasks:
+    '<path fill="#a0835f" d="M6 7H34Q37 7 37 10V36Q37 38 35 38H5Q3 38 3 36V10Q3 7 6 7"/><path fill="#f9f0d7" d="M6 9H34V34H6Z" stroke-width="1"/><path fill="#899589" d="M12 10V6H17C17 0 23 0 23 6H28V10Z"/><path d="M19 15H30M19 18H26M19 23H29M19 30H27M10 27H15V31H10Z" stroke-width="1"/><path d="M9 15L11 17L15 12M9 22L11 24L15 20" stroke="#437159"/>',
+}
+export function icon(name) {
+  const filled = ['gear', 'pause', 'play'].includes(name)
+  const inner =
+    enamel[name] ||
+    `<path fill="${filled ? 'currentColor' : 'none'}" fill-rule="evenodd" d="${strokes[name] || strokes.box}"/>`
+  return `<svg aria-hidden="true" class="i ${name}" viewBox="0 0 40 40" fill="none" stroke="${enamel[name] ? '#39261b' : 'currentColor'}" stroke-linecap="round" stroke-linejoin="round" stroke-width="${enamel[name] ? 1.7 : filled ? 1.2 : 2.9}">${inner}</svg>`
+}
