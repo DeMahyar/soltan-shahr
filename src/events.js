@@ -4,8 +4,12 @@ const story = (id, name, body, icon, choices, when = () => true) => ({
   name,
   body,
   icon,
-  when,
-  choices: choices.map(([text, e]) => ({ text, e })),
+  when: (s) =>
+    !(['water', 'food', 'snow', 'power'].includes(id) && (s.owned.villa || s.owned.tower)) && when(s),
+  choices: (choices.some(([, e]) => !(e.cash < 0) && !(e.energy < 0))
+    ? choices
+    : [...choices, ['این بار کمک می‌گیرم', { stress: 3 }]]
+  ).map(([text, e]) => ({ text, e })),
 })
 export const events = [
   story(
@@ -22,7 +26,7 @@ export const events = [
   story(
     'wedding',
     'کارت عروسی',
-    'پسرخاله‌ات بعد از هفت سال یادت افتاده. روی کارت هم نوشته «حضور شما کافی‌ست»!',
+    'پسرخاله‌ات بعد از هفت سال یادت افتاده. روی کارت هم نوشته «حضور شما کافی است»!',
     'gift',
     [
       ['با هدیه می‌روم', { cash: -430000, rep: 6, joy: 15 }],
@@ -92,7 +96,7 @@ export const events = [
       ['با حوصله می‌مانم', { cash: 285000, energy: -9, rep: 3 }],
       ['وقت فردا را هماهنگ می‌کنم', { stress: -5, skill: 1 }],
     ],
-    (s) => !!s.job,
+    (s) => ['shop', 'sales', 'barista', 'bakery', 'mechanic'].includes(s.job),
   ),
   story(
     'match',
@@ -100,7 +104,7 @@ export const events = [
     'تیم محله دروازه‌بان کم دارد. آخرین باری که بازی کردی توپ پلاستیکی بود.',
     'star',
     [
-      ['دستکش‌هایم کجاست؟', { health: 6, energy: -11, rep: 4, joy: 10 }],
+      ['دستکش‌هایم کجا هستند؟', { health: 6, energy: -11, rep: 4, joy: 10 }],
       ['گزارشگر افتخاری می‌شوم', { joy: 7, rep: 1 }],
     ],
   ),
@@ -177,6 +181,75 @@ export const events = [
       ['قرارداد دقیق می‌نویسم', { skill: 3, cash: 370000, stress: 4 }],
       ['با رفیقم شریک می‌شوم', { rep: 3, cash: 180000 }],
     ],
-    (s) => s.skill >= 16,
+    (s) => s.skill >= 16 && (s.owned.laptop || s.week.order > 0 || ['dev', 'artist'].includes(s.job)),
+  ),
+  story(
+    'bazaar',
+    'قرارداد نوروزی',
+    'کسبهٔ محله برای جشنواره دنبال تأمین‌کننده‌اند. قیمت مقوا تا فردا اعتبار دارد.',
+    'case',
+    [
+      ['چاپ کارتن را پیش‌خرید می‌کنم', { cash: -950000, rep: 7, stress: 3 }],
+      ['با شریک محلی سفارش محدود می‌گیریم', { cash: 850000, energy: -12, stress: 4 }],
+      ['امسال فقط غرفه‌ها را می‌بینم', { joy: 3 }],
+    ],
+    (s) => s.owned.store || s.city.branches > 0,
+  ),
+  story(
+    'stocks',
+    'خبر از تالار',
+    'سهام‌داران برای حق رأی تعاونی جلسه گذاشته‌اند. گزارش فروش را بررسی می‌کنی؟',
+    'coin',
+    [
+      ['حساب‌ها را با دقت می‌خوانم', { energy: -10, stress: 5, cash: 950000 }],
+      ['از نمایندهٔ صنف می‌پرسم', { joy: 3 }],
+    ],
+    (s) => s.city.shares > 0,
+  ),
+  story(
+    'training',
+    'شاگرد دیروز، استاد امروز',
+    'هنرستان از تو دعوت کرده برای بچه‌های محله دربارهٔ اولین قرارداد کاری‌ات صحبت کنی.',
+    'book',
+    [
+      ['تجهیزات کارگاه را هم می‌خرم', { cash: -900000, rep: 9, joy: 10 }],
+      ['جلسه را به همکارم می‌سپارم', { stress: -5 }],
+    ],
+    (s) => s.city.projects.school,
+  ),
+  story(
+    'rivals',
+    'پیشنهاد رقیب',
+    'شرکت رقیب برای یکی از همکارانت پیشنهاد فرستاده. تیم منتظر واکنش توست.',
+    'profile',
+    [
+      ['پاداش تیمی می‌دهم', { cash: -990000, rep: 8, joy: 6 }],
+      ['مسئولیت پروژه را تقسیم می‌کنم', { energy: -9, stress: 4 }],
+      ['پایان همکاری دوستانه', { rep: -3, stress: -3 }],
+    ],
+    (s) => s.city.staff > 0,
   ),
 ]
+export function narrative(s, event) {
+  const previous = s.memory[event.id]
+  if (previous === undefined) return event.body
+  const text = {
+    cat:
+      previous === 1
+        ? 'گربه‌ای که برایش جا خریدی حالا با یک بچه‌گربه برگشته!'
+        : 'مهمان پشت پنجره کنار همان ظرف آب نشسته.',
+    wedding:
+      previous === 1
+        ? 'عکس‌های عروسی قبلی را دیده‌اند. این بار دخترخاله‌ات برای جشنش دعوتت کرده.'
+        : 'کارت تازه‌ای رسیده. پسرخاله‌ات این بار شاهد عقد است!',
+    tree:
+      previous === 1
+        ? 'باغچه‌ای که با خاله ساختید جا برای یک نهال دیگر دارد.'
+        : 'قلمهٔ کنار پنجره ریشه داده. خاله با یک گلدان دیگر رسیده.',
+    boss:
+      previous === 0
+        ? 'مشتری قبلی از صبوری‌ات تعریف کرده. همسایه‌اش موقع بستن مغازه آمده.'
+        : 'همان مشتری این بار دیرتر از قرارش رسیده.',
+  }
+  return text[event.id] || event.body
+}

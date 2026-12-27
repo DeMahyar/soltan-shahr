@@ -49,16 +49,16 @@ export function shell() {
   <div id="actor">
     <div class="contact"></div>
     <button type="button" class="person" aria-label="شخصیت من" data-do="pose" id="person"></button>
-    <div id="bubble" hidden></div>
+    <div id="bubble" role="status" aria-live="polite" hidden></div>
   </div>
   <div id="sky" aria-hidden="true"></div>
-  <button type="button" class="explore" data-do="open:map" aria-label="گشت در شهر"><span id="location" class="sr"></span></button>
+  <button type="button" class="explore" data-do="open:map" aria-label="گشت در شهر">${i('pin')}<span id="location" class="sr"></span></button>
   <header>
     <div class="top">
       ${btn('open:time', i('calendar') + '<time></time>', 'calendar-btn ivory', false, 'تقویم و زمان')}
       ${btn('open:settings', i('gear'), 'settings forest', false, 'تنظیمات')}
     </div>
-    ${btn('open:finance', `<span class="funds">${i('wallet')}دارایی</span><strong id="wallet"><bdi id="balance"></bdi> <small>تومان</small></strong><span class="monthly"><span>${i('coin')} درآمد ماهانه</span><span><bdi id="income" dir="ltr"></bdi> تومان</span></span>`, 'finance forest', false, 'موجودی و دخل و خرج')}
+    ${btn('open:finance', `<span class="funds">${i('wallet')}موجودی</span><strong id="wallet"><bdi id="balance"></bdi> <small>تومان</small></strong><span class="monthly"><span>${i('coin')} درآمد ماهانه</span><span><bdi id="income" dir="ltr"></bdi> تومان</span></span>`, 'finance forest', false, 'موجودی و دخل‌وخرج')}
     <div class="gauges">${['health', 'energy', 'joy'].map((k) => btn('open:stats', `<span>${stats[k]}<span class="bar"><span id="g-${k}"></span></span></span>${i(statIcons[k])}`, 'gauge ivory ' + k, false, stats[k])).join('')}</div>
   </header>
   <div class="prompt-row">
@@ -78,13 +78,16 @@ export function shell() {
   <div id="moneyFx" aria-hidden="true"></div>
   <div id="notice" role="status" hidden></div>
   <div id="shade" hidden>
-    <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
+    <section id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
   </div>
  </main>`
 }
 
 // Each pair is a single square texture with two portrait scenes.
 const textures = {
+  park: ['civic', 3],
+  school: ['civic', 4],
+  hospital: ['civic', 5],
   street: ['iranstreet', 0],
   home: ['house', 1],
   apartment: ['house', 2],
@@ -105,11 +108,7 @@ export function changeScene(photo) {
   const root = document.querySelector('#scenes')
   const scene = document.createElement('div')
   scene.className = 'scene ' + photo
-  scene.innerHTML =
-    landscape(photo) +
-    (photo === 'street'
-      ? `<span class="landscape night"><img alt="" src="${sceneUrl('night')}"></span>`
-      : '')
+  scene.innerHTML = landscape(photo)
   const old = root.lastElementChild
   root.appendChild(scene)
   const img = scene.querySelector('img')
@@ -125,11 +124,19 @@ export function changeScene(photo) {
     }
     document.body.style.setProperty('--backdrop', 'url("' + img.src + '")')
   }
-  if (img.complete) ready()
+  const failed = () => {
+    if (scene === root.lastElementChild) {
+      root.replaceChildren(scene)
+      scene.textContent = 'تصویر این مکان در دسترس نیست'
+      document.body.style.removeProperty('--backdrop')
+    }
+  }
+  img.addEventListener('error', failed, { once: true })
+  if (img.complete) img.naturalWidth ? ready() : failed()
   else img.addEventListener('load', ready, { once: true })
   const stage = document.querySelector('#stage')
   stage.dataset.location = photo
-  const outdoor = ['street', 'villa'].includes(photo)
+  const outdoor = ['street', 'villa', 'school', 'park', 'hospital'].includes(photo)
   document.querySelector('#ambience').innerHTML =
     `<div class="ray"></div>${outdoor ? [0, 1, 2].map((n) => `<svg viewBox="0 0 24 24" class="leaf leaf${n}"><path fill="#858040" stroke="#61622c" d="M22 3Q13 24 4 18Q0 3 22 3"/><path d="M18 7Q9 11 2 22" fill="none" stroke="#b09b58"/></svg>`).join('') : Array.from({ length: 7 }, (_, n) => `<i class="dust" style="left:${n * 13 + 2}%;top:${((n * 31) % 56) + 22}%;animation-delay:-${n * 3.2}s"></i>`).join('')}<div class="light"></div>`
 }

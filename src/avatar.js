@@ -1,4 +1,5 @@
 import { age, netWorth, occupation } from './simulation.js'
+import { pose } from './character.js'
 import { sceneUrl } from './ui.js'
 
 export const hairNames = [
@@ -90,6 +91,9 @@ function locks(s, ref, mask) {
 export function avatar(s, id, mood = '', portrait = false) {
   const { gender: g, shirt } = s.person
   const outfit = s.place === 2 ? (uniforms[occupation(s)?.outfit] ?? shirt) : shirt
+  const frame = pose(s, outfit, mood)
+  if (!portrait && !frame.gesture) return animatedFrame(s, id, outfit, frame)
+  if (frame.gesture) mood = 'yay'
   const [atlas, eyeX, eyeY, ex, ey, wx, wy, sole, l, r] = rigs[g][outfit]
   const sex = g ? 'woman' : 'man'
   const base = atlas === 'iran'
@@ -157,4 +161,70 @@ export function avatar(s, id, mood = '', portrait = false) {
  <g class="gesture" style="transform-origin:${pivot}px ${pivotY}px">${forearm}${palm}${watch}</g>
  <g class="face">${head}${locks(s, ref, mask)}${expression(s, mood, pupil, py)}</g>
  </g></g></svg>`
+}
+
+// Preserve each illustrated silhouette. Independent upper torso, neck, eyelids,
+// foreground hand and grounded leg layers overlap at joints to hide seams.
+function animatedFrame(s, id, outfit, { atlas, index, mood, x, y, angle }) {
+  const g = s.person.gender,
+    source = (g ? 'woman' : 'man') + atlas
+  const left = index * 512,
+    seat = atlas === 'rest' && index === 1
+  const neck = y + 85,
+    hip = seat ? 564 : 478
+  const eyeX = g ? 478 : 499,
+    eyeY = g ? 120 : 119
+  const size = atlas === 'street' && index === 0 ? 0.735 : 0.67
+  const ref = id + 'Source',
+    mask = id + 'Tint',
+    local = id + 'Local'
+  const layer = (name, d) => `<clipPath id="${id + name}"><path d="${d}"/></clipPath>`
+  const strip = (a, b) => `M0 ${a}H512V${b}H0Z`
+  const show = (name) =>
+    `<g data-layer="${name}" clip-path="url(#${id + name})"><use href="#${ref}"/></g>`
+  const bad = ['worried', 'angry', 'stressed', 'down', 'ill', 'sad', 'tired'].includes(mood)
+  const noBlink =
+    (atlas === 'tasks' && index < 2) ||
+    (atlas === 'rest' && index === 0) ||
+    (outfit === 3 && g && atlas === 'civil') ||
+    (atlas === 'pause' && index === 0)
+  const eyes = expression(s, outfit && bad ? 'sad' : '', eyeX, eyeY).replace(
+    noBlink ? /class="blink"/g : /a^/g,
+    'opacity="0"',
+  )
+  const hand =
+    atlas === 'street' && index === 2
+      ? g
+        ? 'M303 169H492V328H368Z'
+        : 'M64 174H219L241 280L100 374H52Z'
+      : atlas === 'tasks' && index === 0
+        ? 'M186 272H434V412H187Z'
+        : atlas === 'tasks' && index === 1
+          ? 'M237 233H453V343H240Z'
+          : atlas === 'tasks' && index === 2
+            ? 'M26 30H220V155L63 226H18Z'
+            : atlas === 'street' && !g
+              ? 'M62 404H190V608H51Z'
+              : 'M50 390H185V570H50Z'
+  const handPivot = atlas === 'tasks' ? '278px 345px' : '156px 407px'
+  const hair = locks(s, local, mask)
+  const upperTransform = `translate(${x - left} ${y}) rotate(${angle}) scale(${size}) translate(${-eyeX} ${-eyeY})`
+  return `<svg class="rig animated" data-pose="${atlas}-${index}" data-feeling="${mood}" viewBox="-85 0 682 1024" aria-hidden="true">
+ <defs>
+ <image id="${ref}" x="${-left}" width="1536" height="1024" href="${sceneUrl(source)}"/>
+ <g id="${local}" transform="translate(${eyeX} ${eyeY}) scale(${1 / size}) rotate(${-angle}) translate(${left - x} ${-y})"><use href="#${ref}"/></g>
+ <clipPath id="${mask}"><path d="${hairClip[g]}"/></clipPath>
+ ${layer('shoes', strip(928, 1024))}${layer('legs', strip(hip, 929))}${layer('clothes', strip(neck - 3, hip + 5))}
+ ${layer('head', strip(0, neck))}${layer('hand', hand)}
+ </defs>
+ <g data-layer="body">
+ ${show('shoes')}${show('legs')}
+ <g class="balance" style="transform-origin:256px ${hip}px">
+ <g class="chest" style="transform-origin:256px ${hip}px">
+ ${show('clothes')}
+ <g class="face" style="transform-origin:${x - left}px ${neck}px">
+ ${show('head')}<g transform="${upperTransform}">${hair}${eyes}</g>
+ </g>
+ <g class="hand-detail" style="transform-origin:${handPivot}">${show('hand')}</g>
+ </g></g></g></svg>`
 }

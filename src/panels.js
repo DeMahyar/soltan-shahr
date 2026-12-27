@@ -1,6 +1,11 @@
 import { icon as i } from './icons.js'
 import { stats, places, sceneFor, jobs, goals, months, assets, actions, meals } from './content.js'
-import { events } from './events.js'
+import { contracts, contractBlock } from './contracts.js'
+import { route, groups, firstOrder } from './path.js'
+import { options, business, sources } from './city.js'
+import { jobStrain, goldBid, monthId, bonusValue, grant } from './economy.js'
+import { availableChoice, storyEffects } from './simulation.js'
+import { events, narrative } from './events.js'
 import { avatar, hairNames, faceNames, shirtNames } from './avatar.js'
 import {
   age,
@@ -43,6 +48,7 @@ const goods = {
   villa: [821, 855, 433, 399],
 }
 function picture(id) {
+  if (id === 'phone') return i('phone')
   const box = goods[id]
   return `<svg class="merch" viewBox="${box.join(' ')}" aria-hidden="true"><clipPath id="crop-${id}"><rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}"/></clipPath><use href="#catalog" clip-path="url(#crop-${id})"/></svg>`
 }
@@ -73,6 +79,19 @@ const actionList = (s, keys) =>
     })
     .join('')
 const budget = (s) => `<div class="budget">${i('cash')}موجودی <strong>${cash(s.cash)}</strong></div>`
+const readyBonus = (s) => s.days >= s.bonusAt && (!s.bonusAt || s.record.work - s.record.bonusWork >= 4)
+const benefit = (s, a) => (a.effects?.rep ? ' · اعتبار فعلی خرید +' + n(grant(s, a)) : '')
+const qualitative = (s, e) =>
+  Object.entries(storyEffects(s, { e }))
+    .filter(([, v]) => v)
+    .map(([k, v]) =>
+      k === 'cash' && v < 0
+        ? cash(-v) + ' هزینه'
+        : k === 'energy' && v < 0
+          ? 'نیاز به ' + n(-e.energy) + ' انرژی'
+          : (k === 'cash' ? 'درآمد' : stats[k]) + (v > 0 ? ' بیشتر' : ' کمتر'),
+    )
+    .join('، ') || 'بدون تغییر'
 const description = {
   health: 'زیر ۳۵، بخشی از حقوقت کم می‌شود. از درمانگاه یا پارک کمک بگیر.',
   energy: 'زیر ۱۵، از درآمد و سلامتی کم می‌شود. برای بازیابی، استراحت کن.',
@@ -119,7 +138,7 @@ function listing(s, j) {
   return row(
     '',
     `<span class="job-art">${landscape(scene.photo)}</span>` + j.name + ' ' + tag(n(j.hours) + ' ساعت'),
-    `<b class="pos">${cash(j.salary)} در ماه</b><br>${nextJob(s, j)}<br>${effects({ energy: -j.energy, stress: j.stress, joy: j.joy })}`,
+    `<b class="pos">${cash(j.salary)} در ماه</b><br>${nextJob(s, j)}<br>${effects({ energy: -jobStrain(s, j), stress: j.stress, joy: j.joy })}${j.id === 'barista' ? '<br>چای رایگان' : j.id === 'clerk' ? '<br>۸٪ سود بیشتر برای دارایی‌ها' : ''}`,
     active
       ? tag('شغل من', 'green')
       : btn('hire:' + j.id, open ? 'استخدام' : i('lock') + 'بسته', 'primary', !open),
@@ -139,14 +158,149 @@ function custom(s, d) {
     ${note('در محل کار لباس شغلت را می‌پوشی.')}
     ${btn('saveperson', 'تأیید و ادامه', 'primary full')}`
 }
+function milestones(s) {
+  const items = route(s, netWorth(s))
+  return groups
+    .map((group, i) => {
+      const area = items
+        .filter((m) => m.group === i)
+        .sort((a, b) => Number(b.ready) - Number(a.ready) || Number(a.claimed) - Number(b.claimed))
+      return (
+        sub(group + ' · ' + n(area.filter((m) => m.claimed).length) + ' از ' + n(area.length)) +
+        area
+          .map((m) => {
+            const main = typeof m.id === 'number'
+            const progress = m.requirements
+              .map(
+                ([name, total, goal]) =>
+                  `<div class="count">${name} · ${n(total)} از ${n(goal)}<progress value="${Math.max(0, total)}" max="${goal}"></progress></div>`,
+              )
+              .join('')
+            const lock =
+              main && m.id > s.goal
+                ? 'پیش‌نیاز دریافت · ' + goals[m.id - 1].name
+                : i === 3 && s.goal !== 7
+                  ? 'پس از سلطان شهر'
+                  : ''
+            const reward = 'پاداش ' + cash(m.reward)
+            if (m.claimed) return row('check', m.name, 'گرفته شد · ' + cash(m.reward))
+            return row(
+              m.ready ? 'trophy' : 'tasks',
+              m.name,
+              m.tip + progress + reward + (lock ? '<br>' + lock : ''),
+              btn(
+                m.ready ? (main ? 'claim:' : 'award:') + m.id : 'open:' + m.target,
+                m.ready ? 'دریافت' : 'برو',
+                m.ready ? 'primary' : 'secondary',
+              ),
+            )
+          })
+          .join('')
+      )
+    })
+    .join('')
+}
+function cityBook(s) {
+  const c = s.city,
+    v = business(s)
+  const opts = options(s)
+  return (
+    budget(s) +
+    entry('نفوذ اجتماعی', n(c.influence) + ' از ۱۰۰') +
+    entry('ثروت تو', cash(netWorth(s))) +
+    entry('رقیب · گروه البرز', cash(c.rival)) +
+    entry('رقیب · هلدینگ دریا', cash(c.rival * 2)) +
+    entry(
+      'رتبهٔ بازار',
+      n(1 + Number(netWorth(s) < c.rival) + Number(netWorth(s) < c.rival * 2)) + ' از ۳',
+    ) +
+    note(
+      netWorth(s) >= c.rival
+        ? 'از البرز پیش افتادی. درآمد پایدار بساز.'
+        : 'البرز هر ماه سرمایه‌گذاری می‌کند. تا پیشتازی ' + cash(c.rival - netWorth(s)) + ' فاصله داری.',
+    ) +
+    entry('منابع درآمد', n(sources(s))) +
+    entry('شعبه • همکار • سطح برند', [c.branches, c.staff, c.brand].map(n).join(' • ')) +
+    entry('سهام • املاک اجاره‌ای', n(c.shares) + ' • ' + n(c.homes)) +
+    entry('فروش با شاخص بازار ' + n(c.market) + '٪', cash(v.trade)) +
+    entry('حقوق کارکنان', cash(v.payroll)) +
+    entry('اجاره و سود سهام', cash(v.leases + v.dividends)) +
+    note(
+      'فروش شرکت و ارزش سهام هر ماه نوسان دارند. ارزش فروش شعبه ۸۰٪ است. برای توسعه از دکه یا مغازه شروع کن.',
+    ) +
+    Object.entries(opts)
+      .map(
+        ([k, a]) =>
+          (k === 'park'
+            ? sub('پروژه‌های عمومی پس از تاج')
+            : k === 'shares'
+              ? sub('سهام و اجاره')
+              : k === 'branch'
+                ? sub('شرکت و برند')
+                : '') +
+          row(
+            a.rep ? 'tree' : a.cost < 0 ? 'coin' : 'case',
+            a.name,
+            a.tip +
+              '<br>' +
+              cash(Math.abs(a.cost)) +
+              (a.rep ? ' · ' + n(a.rep) + ' اعتبار برای ' + n(a.points) + ' نفوذ' : '') +
+              (a.need ? '<br>' + a.need : ''),
+            btn(
+              'plan:' + k,
+              a.need ? 'بسته' : a.cost > 0 && a.cost > s.cash ? 'کسری' : 'بررسی',
+              'secondary',
+              !!a.need || (a.cost > 0 && a.cost > s.cash),
+            ),
+          ),
+      )
+      .join('') +
+    link('goals', 'پاداش‌های مسیر', 'trophy')
+  )
+}
 const activityTitle = 'فعالیت‌های امروز'
 function body(page, s, { draft, receipt, confirm }) {
   const j = occupation(s),
     loc = places[s.place],
     g = goals[s.goal],
     f = finances(s)
+  const due = s.due <= monthId(s) ? s.installment : 0
   const pending = Math.round(s.account.wage) + Math.round(s.account.profit) - Math.round(s.account.cost)
   switch (page) {
+    case 'first':
+      return [
+        'سفارش اول',
+        'tasks',
+        note(firstOrder.text) +
+          btn('invoice:100', '۱۰۰٬۰۰۰ تومان', 'secondary full') +
+          btn('invoice:150', '۱۵۰٬۰۰۰ تومان', 'primary full') +
+          btn('invoice:200', '۲۰۰٬۰۰۰ تومان', 'secondary full'),
+      ]
+    case 'voucher':
+      return [
+        'اولین دستمزد',
+        'wallet',
+        row('coin', '۳۵۰٬۰۰۰ تومان و یک مهارت', 'همراه دستمزد یک بن هم داری. انتخاب کن کجا خرجش کنی.') +
+          '<div class="voucher">' +
+          btn('sort:coat', i('shirt') + ' خرید کت جین با بن · ۲ اعتبار', 'primary full') +
+          btn('sort:fund', i('cash') + ' نقد کردن بن · ۲۵۰٬۰۰۰ تومان', 'secondary full') +
+          '</div>',
+      ]
+    case 'city':
+      return ['اقتصاد شهر', 'case', cityBook(s)]
+    case 'invest': {
+      const a = options(s)[confirm.id]
+      return [
+        a.name,
+        'case',
+        note(a.tip) +
+          entry(a.cost < 0 ? 'مبلغ دریافتی' : 'هزینه', cash(Math.abs(a.cost))) +
+          (a.rep ? entry('هزینهٔ اعتبار', n(a.rep)) : '') +
+          entry('موجودی پس از تصمیم', cash(s.cash - a.cost)) +
+          btn('city:' + confirm.id, 'تأیید تصمیم', 'primary full') +
+          btn('back', 'برگشت', 'secondary full'),
+      ]
+    }
     case 'map':
       return [
         'گشت در شهر',
@@ -154,15 +308,20 @@ function body(page, s, { draft, receipt, confirm }) {
         '<div class="city">' +
           places
             .map((p, id) =>
-              btn(
-                'place:' + id,
-                `${landscape(sceneFor(s, id).photo)}<b>${id === 0 ? sceneFor(s, id).title : p.name}</b>${s.place === id ? i('check') : ''}`,
-                'place-card',
-              ),
+              p.project && !s.city.projects[p.id]
+                ? ''
+                : btn(
+                    'place:' + id,
+                    `${landscape(sceneFor(s, id).photo)}<b>${id === 0 ? sceneFor(s, id).title : p.name}</b>${s.place === id ? i('check') : ''}`,
+                    'place-card',
+                    id === 2 && !s.job,
+                  ),
             )
             .join('') +
           '</div>' +
-          note('تغییر مکان رایگان است و روی قرارداد کاری اثر ندارد.'),
+          note(
+            'رفتن به هر محل رایگان است. نان در نانوایی ارزان‌تر است و باربری در تعمیرگاه دستمزد بیشتری دارد.',
+          ),
       ]
     case 'life':
     case 'quick':
@@ -171,7 +330,7 @@ function body(page, s, { draft, receipt, confirm }) {
         page === 'life' ? 'home' : 'tea',
         `<button type="button" class="panorama" data-do="open:map">${landscape(sceneFor(s).photo)}<b>${i('pin')} ${sceneFor(s).title}</b><small>گشت در شهر ${i('left')}</small></button>` +
           (page === 'life'
-            ? `<div class="tile-links">${link('stats', 'حال من', 'heart')}${link('goals', 'هدف‌ها', 'trophy')}${link('bonus', s.days >= s.bonusAt ? 'هدیه آماده است' : 'هدیه هفتگی', 'gift')}${link('custom', 'ظاهر من', 'shirt')}${link('finance', 'دخل و خرج', 'cash')}${link('quick', 'فعالیت‌ها', 'tea')}</div>`
+            ? `<div class="tile-links">${link('stats', 'حال من', 'heart')}${link('goals', 'هدف‌ها', 'trophy')}${link('bonus', readyBonus(s) ? 'هدیه آماده است' : 'هدیه هفتگی', 'gift')}${link('custom', 'ظاهر من', 'shirt')}${link('finance', 'دخل‌وخرج', 'cash')}${link('quick', 'فعالیت‌ها', 'tea')}</div>`
             : '') +
           tabs(
             'location' + s.place,
@@ -195,6 +354,7 @@ function body(page, s, { draft, receipt, confirm }) {
         `<div class="bio-card"><div>${avatar(s, 'bio', '', true)}</div><section><h2>${safe(s.person.name)}</h2>${n(age(s))} ساله • سطح ${n(level(s))}<br>${j?.name || 'جویای کار'}${s.goal === goals.length ? ' • سلطان شهر' : ''}</section></div>` +
           btn('open:custom', i('shirt') + ' ساخت و ویرایش شخصیت', 'primary full') +
           entry('ارزش خالص دارایی‌ها', cash(netWorth(s))) +
+          link('city', 'نفوذ و رقابت در شهر', 'star') +
           entry('مهارت', n(s.skill) + ' از ۱۰۰') +
           entry('اعتبار محله', n(s.rep) + ' از ۱۰۰') +
           link('stats', 'وضعیت زندگی', 'heart') +
@@ -222,16 +382,30 @@ function body(page, s, { draft, receipt, confirm }) {
         'شغل و مهارت',
         'case',
         careerTabs(page) +
+          (s.job && !s.intro ? link('first', 'سفارش اول و دستمزد فوری', 'cash') : '') +
           row(
             'star',
             'مهارت ' + n(s.skill) + '  •  اعتبار ' + n(s.rep),
-            j ? 'شغل فعلی • ' + j.name : 'فعلاً شغلی نداری',
+            j
+              ? 'شغل فعلی • ' +
+                  j.name +
+                  '<br>غیبت ' +
+                  n(s.absences) +
+                  ' از ۶ · کارکرد ' +
+                  n(s.record.paidDays) +
+                  ' روز'
+              : 'فعلاً شغلی نداری',
             j ? btn('open:quit', 'استعفا', 'secondary') : '',
           ) +
           note(
-            'هر شغل خودکار است. اثرها برای یک روز کاری‌اند. جمعه تعطیل با حقوق است. با استخدام جدید، شغل قبلی عوض می‌شود.',
+            'جمعه تعطیل با حقوق است. پس از ساعت هشتم، هر ساعت یک انرژی بیشتر می‌گیرد. خودرو و سن بالای ۴۵ در اعداد لحاظ شده‌اند. بازده امروز ' +
+              n(f.factor) +
+              '٪ است.' +
+              (s.jobDay === s.days ? ' تغییر قرارداد از فردا ممکن است.' : '') +
+              (s.hospital ? ' سه روز برای بهبود فرصت بده.' : ''),
           ) +
-          jobs.map((job) => listing(s, job)).join(''),
+          jobs.map((job) => listing(s, job)).join('') +
+          (j ? sub('کار و درآمد بیشتر') + actionList(s, ['extra', 'order']) : ''),
       ]
     case 'quit':
       return [
@@ -258,15 +432,23 @@ function body(page, s, { draft, receipt, confirm }) {
         catalog() +
           assetTabs(page) +
           budget(s) +
+          link('city', 'شرکت، سهام و محله', 'case') +
           Object.entries(assets)
             .map(([k, a]) =>
               row(
                 '$' + k,
                 a.name,
-                a.tip + (a.income ? ' ' + cash(a.income) : '') + '<br><b>' + cash(a.price) + '</b>',
+                a.tip +
+                  benefit(s, a) +
+                  (a.income ? ' ' + cash(a.income) : '') +
+                  '<br><b>' +
+                  cash(a.price) +
+                  '</b>',
                 s.owned[k]
                   ? tag('خریده‌ای', 'green')
-                  : btn('buy:' + k, s.cash >= a.price ? 'خرید' : 'کسری', 'primary', s.cash < a.price),
+                  : s.cash >= a.price
+                    ? btn('buy:' + k, 'خرید')
+                    : btn('short:' + k, 'کسری', 'secondary'),
               ),
             )
             .join('') +
@@ -303,16 +485,27 @@ function body(page, s, { draft, receipt, confirm }) {
         'coin',
         assetTabs(page) +
           budget(s) +
-          row('coin', 'هر گرم طلا', cash(s.price)) +
+          row('coin', 'خرید هر گرم', cash(s.price)) +
+          entry('فروش هر گرم با کسر ۲٪', cash(goldBid(s))) +
           entry('دارایی تو', n(s.gold) + ' گرم') +
-          entry('ارزش امروز', cash(s.gold * s.price)) +
+          entry('ارزش امروز', cash(s.gold * goldBid(s))) +
           note(
             'نرخ شبیه‌سازی‌شده هر ۷ روز بالا یا پایین می‌رود. تغییر بعدی تا ' +
               n(7 - (s.days % 7)) +
               ' روز دیگر است.',
           ) +
           btn('gold:1', 'خرید یک گرم', 'primary full', s.cash < s.price) +
-          btn('gold:-1', 'فروش یک گرم', 'secondary full', !s.gold),
+          btn('gold:10', 'خرید ۱۰ گرم', 'primary full', s.cash < s.price * 10 || s.gold > 9990) +
+          btn(
+            'gold:max',
+            'خرید حداکثر · ' +
+              n(Math.max(0, Math.min(10000 - s.gold, Math.floor(s.cash / s.price)))) +
+              ' گرم',
+            'primary full',
+            s.cash < s.price || s.gold >= 10000,
+          ) +
+          btn('gold:-1', 'فروش یک گرم', 'secondary full', !s.gold) +
+          btn('gold:all', 'فروش همه', 'secondary full', !s.gold),
       ]
     case 'fund': {
       const limit = creditLimit(s)
@@ -323,7 +516,10 @@ function body(page, s, { draft, receipt, confirm }) {
           row('star', 'اعتبار تو ' + n(s.rep) + ' از ۱۰۰', 'وام بدون سود با ضمانت اعتبار محله') +
           (s.debt
             ? entry('بدهی باقی‌مانده', cash(s.debt)) +
-              entry('قسط پایان هر ماه', cash(s.installment)) +
+              entry(
+                s.due > monthId(s) ? 'اولین قسط پایان ماه آینده' : 'قسط پایان ماه',
+                cash(s.installment),
+              ) +
               entry('تعداد قسط باقی‌مانده', n(s.debt / s.installment)) +
               btn(
                 'repay',
@@ -334,14 +530,23 @@ function body(page, s, { draft, receipt, confirm }) {
             : entry('وام در دسترس', cash(limit)) +
               entry('هر قسط از ۴ قسط', cash(limit / 4)) +
               note(
-                'اولین قسط از پایان همین ماه خودکار کم می‌شود. در صورت کسری، موجودی منفی می‌شود. اصل بدهی از ثروت خالص کسر می‌شود.',
+                'قسط اول پایان ماه آینده است. هر نکول ۶ اعتبار کم می‌کند. پس از تسویه دست‌کم ۱۴ روز تا وام بعدی فاصله داری.',
               ) +
               btn(
                 'borrow',
-                limit ? 'دریافت ' + cash(limit) : 'حداقل ۶ اعتبار لازم است',
+                limit
+                  ? 'دریافت ' + cash(limit)
+                  : s.days < s.cooldown
+                    ? n(s.cooldown - s.days) + ' روز محدودیت وام'
+                    : s.cash < 0
+                      ? 'حسابت منفی است'
+                      : 'حداقل ۶ اعتبار لازم است',
                 'primary full',
                 !limit,
               )) +
+          entry('اقساط پرداختی', n(s.record.good)) +
+          entry('دفعات نکول', n(s.record.defaults)) +
+          note('اگر نکول‌ها بیشتر از اقساط پرداختی باشد سقف وام ۴٬۰۰۰٬۰۰۰ تومان است.') +
           sub('سقف وام با اعتبار محله') +
           entry('اعتبار ۶', cash(4000000)) +
           entry('اعتبار ۱۵', cash(12000000)) +
@@ -351,18 +556,14 @@ function body(page, s, { draft, receipt, confirm }) {
     }
     case 'finance':
       return [
-        'دخل و خرج',
+        'دخل‌وخرج',
         'tasks',
         moneyTabs(page) +
           budget(s) +
           sub('نرخ ماهانه با شرایط امروز') +
           entry('درآمد ماهانه', cash(f.income), 'pos') +
-          entry('هزینه ماهانه', cash(f.cost + s.installment), 'neg') +
-          entry(
-            'تراز ماهانه',
-            cash(f.income - f.cost - s.installment),
-            f.income >= f.cost + s.installment ? 'pos' : 'neg',
-          ) +
+          entry('هزینه ماهانه', cash(f.cost + due), 'neg') +
+          entry('تراز ماهانه', cash(f.income - f.cost - due), f.income >= f.cost + due ? 'pos' : 'neg') +
           note(
             'حقوق با بازده ' +
               n(f.factor) +
@@ -375,12 +576,14 @@ function body(page, s, { draft, receipt, confirm }) {
           entry('اجاره', cash(f.rent)) +
           entry('خوراک', cash(f.food)) +
           entry('قبض و رفت‌وآمد', cash(f.utilities)) +
-          (s.debt ? entry('قسط پایان ماه', cash(s.installment)) : '') +
+          (s.debt ? entry('قسط این ماه', cash(due)) : '') +
+          (f.payroll ? entry('حقوق کارکنان', cash(f.payroll)) : '') +
+          (s.owned.car ? note('از این هزینه ۶۵۰٬۰۰۰ تومان برای خودرو است.') : '') +
           link('fund', 'صندوق قرض‌الحسنه محله', 'cash') +
           sub('صورت‌حساب تا پایان دیروز') +
           entry('حقوق و سود انباشته', cash(Math.round(s.account.wage) + Math.round(s.account.profit))) +
           entry('هزینه ثبت‌شده', cash(s.account.cost)) +
-          entry('خالص تسویه تا امروز', cash(pending), pending >= 0 ? 'pos' : 'neg') +
+          entry('خالص پیش از قسط', cash(pending), pending >= 0 ? 'pos' : 'neg') +
           note(
             'تسویه در پایان روز ' +
               n(daysIn(s.date)) +
@@ -429,11 +632,48 @@ function body(page, s, { draft, receipt, confirm }) {
                 )
                 .join('')),
       ]
+    case 'contracts': {
+      const left = daysIn(s.date) - s.date.d + 1
+      return [
+        'تابلوی سفارش محله',
+        'tasks',
+        entry('تا تسویهٔ قرارداد', n(left) + ' روز') +
+          entry('تحویل موفق / تأخیر', n(s.contract.completed) + ' / ' + n(s.contract.missed)) +
+          note(
+            'هر ماه فقط یک قرارداد می‌گیری. دستمزد اضافه و اعتبار آخر ماه واریز می‌شوند. بدقولی تا ۲ اعتبار کم می‌کند.',
+          ) +
+          Object.entries(contracts)
+            .map(([id, c]) => {
+              const active = s.contract.key === id,
+                reason = contractBlock(s, id, left)
+              return row(
+                active ? 'tasks' : 'case',
+                c.name,
+                n(c.days) +
+                  ' روز · ' +
+                  c.text +
+                  '<br>' +
+                  cash(c.bonus) +
+                  ' و ' +
+                  n(c.rep) +
+                  ' اعتبار' +
+                  (active
+                    ? `<div class="count">${n(s.contract.count)} از ${n(c.days)}<progress value="${s.contract.count}" max="${c.days}"></progress></div>`
+                    : reason
+                      ? '<br>' + reason
+                      : ''),
+                active ? tag('فعال', 'green') : btn('contract:' + id, 'قبول', 'primary', !!reason),
+              )
+            })
+            .join('') +
+          link('life', 'فعالیت‌های امروز', 'tea'),
+      ]
+    }
     case 'phone':
       return [
         'گوشی همراه',
         'phone',
-        `<div class="phone-face">${landscape('tower')}<b>${dateText(s.date)}</b><div>${[
+        `<div class="phone-face">${landscape(sceneFor(s, 0).photo)}<b>${dateText(s.date)}</b><div>${[
           ['finance', 'بانک', 'wallet'],
           ['jobs', 'کاریابی', 'case'],
           ['gold', 'طلا', 'coin'],
@@ -443,31 +683,48 @@ function body(page, s, { draft, receipt, confirm }) {
         ]
           .map(([page, t, icon]) => btn('open:' + page, i(icon) + t, 'app'))
           .join('')}</div></div>` +
-          sub('دوستان و کار آزاد') +
+          link(
+            'contracts',
+            s.contract.key
+              ? contracts[s.contract.key].name +
+                  ' · ' +
+                  n(s.contract.count) +
+                  ' از ' +
+                  n(contracts[s.contract.key].days)
+              : 'قراردادهای این ماه',
+            'tasks',
+          ) +
+          (s.cash < -6000000
+            ? note(
+                'با فروش دارایی و خروج از شغل زیان‌ده، صندوق می‌تواند کسری حساب را صفر کند. اعتبار صفر می‌شود و بدهی صندوق باقی می‌ماند.',
+              ) + btn('open:rescue', 'طرح بازگشت', 'secondary full')
+            : '') +
+          sub(s.owned.phone ? 'سفارش‌های ویژهٔ گوشی جدید' : 'دوستان و کار آزاد') +
+          entry('پروژهٔ باقی‌مانده تا جمعه', n((s.owned.phone ? 3 : 2) - s.week.order)) +
           oneDay +
           actionList(s, ['call', 'help', 'order']),
+      ]
+    case 'rescue':
+      return [
+        'بازگشت به کار',
+        'heart',
+        note(
+          'برای حمایت محله باید بیکار و بدون دارایی قابل فروش باشی. اعتبار صفر می‌شود، کسری پاک می‌شود و تا ۶۰ روز نمی‌توانی وام بگیری.',
+        ) + btn('restart', 'پذیرفتن حمایت', 'primary full'),
       ]
     case 'goals':
       return [
         'مسیر سلطان شدن',
         'trophy',
-        `<div class="goal">${i('crown')}<h2>${g?.name || 'سلطان شهر شدی!'}</h2><p>${g?.tip || 'محله به تو افتخار می‌کند. می‌توانی برای رکورد ثروت به بازی ادامه بدهی.'}</p>${g ? '<strong>پاداش ' + cash(g.reward) + '</strong>' + btn(milestone(s) ? 'claim:' + s.goal : 'open:' + g.target, milestone(s) ? 'دریافت پاداش' : 'رفتن به بخش مربوط', 'primary full') : ''}</div>` +
-          goals
-            .map((t, idx) =>
-              row(
-                idx < s.goal ? 'star' : idx === s.goal ? 'trophy' : 'lock',
-                n(idx + 1) + ' • ' + t.name,
-                t.tip,
-                idx < s.goal ? tag('گرفتی', 'green') : '',
-              ),
-            )
-            .join(''),
+        `<div class="goal">${i('crown')}<h2>${g?.name || 'سلطان شهر شدی!'}</h2><p>${g?.tip || 'در رقابت با البرز و ساخت مدرسه، پارک و بیمارستان نقش بگیر.'}</p>${g ? '<strong>پاداش ' + cash(g.reward) + '</strong>' + btn(milestone(s) ? 'claim:' + s.goal : 'open:' + g.target, milestone(s) ? 'دریافت پاداش' : 'رفتن به بخش مربوط', 'primary full') : ''}</div>` +
+          link('city', 'پروژه‌ها و شرکت‌ها', 'case') +
+          milestones(s),
       ]
     case 'bonus':
       return [
         'هدیه هفتگی',
         'gift',
-        `<div class="goal">${i('gift')}<h2>${cash(250000 + Math.min(s.paid, 12) * 50000)}</h2>۵ واحد شادی<small>هر ۷ روز بازی یک هدیه داری.</small>${btn('bonus', s.days >= s.bonusAt ? 'دریافت هدیه' : n(s.bonusAt - s.days) + ' روز دیگر', 'primary full', s.days < s.bonusAt)}</div>`,
+        `<div class="goal">${i('gift')}<h2>${cash(bonusValue(s))}</h2>تا ۵ واحد شادی<small>پس از هدیهٔ اول، ۴ نوبت کار تازه و ۷ روز فاصله لازم است.</small>${btn('bonus', readyBonus(s) ? 'دریافت هدیه' : s.days < s.bonusAt ? n(s.bonusAt - s.days) + ' روز دیگر' : 'کار بیشتری لازم است', 'primary full', !readyBonus(s))}</div>`,
       ]
     case 'time':
       return [
@@ -485,11 +742,29 @@ function body(page, s, { draft, receipt, confirm }) {
         'تسویه ' + months[receipt.month - 1] + ' ' + yearText(receipt.year),
         'cash',
         (receipt.month === 12 ? note('سال نو و تولد ' + n(age(s)) + ' سالگی‌ات مبارک!') : '') +
+          (receipt.level ? tag('ارتقا به سطح ' + n(receipt.level), 'green') : '') +
+          (receipt.crisis ? note(receipt.crisis) : '') +
+          (receipt.contract
+            ? row(
+                'case',
+                receipt.contract.message,
+                effects({ cash: receipt.contract.pay, rep: receipt.contract.rep }),
+              )
+            : '') +
           entry('حقوق', cash(receipt.pay), 'pos') +
           entry('درآمد سرمایه', cash(receipt.dividend), 'pos') +
           entry('مخارج', cash(receipt.rent), 'neg') +
           (receipt.installment ? entry('قسط صندوق محله', cash(receipt.installment), 'neg') : '') +
-          entry('خالص', cash(receipt.pay + receipt.dividend - receipt.rent - receipt.installment)) +
+          entry(
+            'خالص',
+            cash(
+              receipt.pay +
+                receipt.dividend +
+                (receipt.contract?.pay || 0) -
+                receipt.rent -
+                receipt.installment,
+            ),
+          ) +
           budget(s) +
           (s.cash < 0 ? note('در محله کار روزمزد بگیر، دارایی بفروش یا هزینه خوراک را کمتر کن.') : '') +
           btn('close', 'ادامه بازی', 'primary full'),
@@ -499,17 +774,20 @@ function body(page, s, { draft, receipt, confirm }) {
       return [
         e.name,
         e.icon,
-        `<div class="scene-head">${landscape({ bread: 'bakery', wedding: 'villa', water: 'home', parking: 'showroom', food: 'work', boss: 'office', power: 'home', repair: 'garage', sale: 'boutique', newyear: 'apartment', order: 'office' }[e.id] || 'street')}</div><div class="story">${i(e.icon)}<p>${e.body}</p></div>` +
+        `<div class="scene-head">${landscape(['water', 'food', 'cat', 'tree', 'power', 'newyear', 'bill', 'wedding'].includes(e.id) ? sceneFor(s, 0).photo : e.id === 'boss' ? sceneFor(s, 2).photo : { bread: 'bakery', repair: 'garage', sale: 'boutique', order: 'office', rivals: 'office', stocks: 'office' }[e.id] || 'street')}</div><div class="story">${i(e.icon)}<p>${narrative(s, e)}</p></div>` +
           e.choices
             .map(({ text, e }, k) =>
               btn(
                 'choose:' + k,
-                `<b>${text}</b><div class="desc">${effects(e)}</div>`,
+                `<b>${text}</b><div class="desc">${qualitative(s, e)}${!availableChoice(s, { e }) ? ' · موجودی یا انرژی کم است' : ''}</div>`,
                 'choice',
-                e.cash < 0 && s.cash + e.cash < 0,
+                !availableChoice(s, { e }),
               ),
             )
-            .join(''),
+            .join('') +
+          btn('sound', s.muted ? 'فعال کردن صدا' : 'قطع صدا', 'secondary full') +
+          (milestone(s) ? btn('claim:' + s.goal, 'گرفتن پاداش هدف', 'secondary full') : '') +
+          (readyBonus(s) ? btn('bonus', 'دریافت هدیه', 'secondary full') : ''),
       ]
     }
     case 'settings':
@@ -519,7 +797,7 @@ function body(page, s, { draft, receipt, confirm }) {
         row(
           'phone',
           'صدای بازی',
-          'جلوه‌های صوتی',
+          'گفتار، محیط و جلوه‌ها',
           btn('sound', s.muted ? 'خاموش' : 'روشن', s.muted ? 'secondary' : 'primary'),
         ) +
           row(
@@ -528,6 +806,26 @@ function body(page, s, { draft, receipt, confirm }) {
             'برای دستگاه ضعیف خاموش کن',
             btn('motion', s.quiet ? 'خاموش' : 'روشن', s.quiet ? 'secondary' : 'primary'),
           ) +
+          [
+            ['voice', 'دیالوگ'],
+            ['fx', 'جلوه‌های صوتی'],
+            ['ambience', 'محیط'],
+          ]
+            .map(
+              ([key, title]) =>
+                `<label class="volume">${title}<input type="range" min="0" max="100" step="1" data-volume="${key}" value="${s.volumes[key]}" aria-label="${title}"><output>${n(s.volumes[key])}٪</output></label>`,
+            )
+            .join('') +
+          note(
+            'دو واکنش کوتاه با ElevenLabs، فقط برای آزمایش غیرتجاری. باقی گفتارها با پایپر تهیه شده‌اند.',
+          ) +
+          row(
+            'gear',
+            'کیفیت گرافیک',
+            'حالت سبک برای گوشی ضعیف',
+            btn('quality', s.low ? 'سبک' : 'کامل', 'secondary'),
+          ) +
+          btn('tutorial', 'راهنمای تعاملی با عمو ناصر', 'primary full') +
           link('guide', 'راهنمای بازی', 'book') +
           btn('save', 'ذخیره بازی', 'primary full') +
           note(
@@ -567,7 +865,7 @@ function body(page, s, { draft, receipt, confirm }) {
         sell ? 'تأیید فروش' : 'تأیید خرید',
         a.icon,
         catalog() +
-          `<div class="product-view">${picture(confirm.id)}<h3>${a.name}</h3>${a.tip}</div>` +
+          `<div class="product-view">${picture(confirm.id)}<h3>${a.name}</h3>${a.tip}${sell ? (s.grants[confirm.id] ? ' · کاهش اعتبار ' + n(s.grants[confirm.id]) : '') : benefit(s, a)}</div>` +
           budget(s) +
           entry(sell ? 'دریافت می‌کنی' : 'می‌پردازی', cash(a.price * (sell ? 0.8 : 1))) +
           btn('confirm', sell ? 'تأیید فروش' : 'تأیید خرید', 'primary full') +

@@ -64,7 +64,9 @@ test('real pause and deterministic results at all three speeds', () => {
         send(
           s,
           'choose',
-          events.find((e) => e.id === s.event).choices.findIndex((c) => !(c.e.cash < 0)),
+          events
+            .find((e) => e.id === s.event)
+            .choices.findIndex((c) => !(c.e.cash < 0) && !(s.energy + c.e.energy < 0)),
         )
     }
     return { ...s, speed: 0 }
@@ -156,7 +158,7 @@ test('asset purchases, resale, work tools, investment and recurring returns', ()
     assert.equal(dispatch(s, 'buy', k).ok, false)
     s.cash = a.price
     send(s, 'buy', k)
-    assert.equal(netWorth(s), a.price)
+    assert.equal(netWorth(s), Math.round(a.price * 0.8))
     assert.equal(s.cash, 0)
     if (a.income) assert.equal(finances(s).profit, a.income)
     if (k === 'apartment') assert.equal(finances(s).rent, 0)
@@ -242,10 +244,10 @@ test('a complete no-cheat career, from starting room to final goal', () => {
       send(
         s,
         'choose',
-        e.choices.findIndex((c) => !(c.e.cash < 0)),
+        e.choices.findIndex((c) => !(c.e.cash < 0) && !(s.energy + c.e.energy < 0)),
       )
     }
-    if (s.days >= s.bonusAt) send(s, 'bonus')
+    if (s.days >= s.bonusAt && (!s.bonusAt || s.record.work - s.record.bonusWork >= 4)) send(s, 'bonus')
     while (milestone(s)) send(s, 'claim', s.goal)
     for (const k of ['laptop', 'stand', 'apartment', 'store']) {
       if (!s.owned[k] && s.cash >= assets[k].price) {
@@ -256,7 +258,7 @@ test('a complete no-cheat career, from starting room to final goal', () => {
     const best = jobs
       .filter((j) => canHire(s, j) && j.energy <= 3)
       .sort((a, b) => b.salary - a.salary)[0]
-    if (best.id !== s.job) send(s, 'hire', best.id)
+    if (best && best.id !== s.job) send(s, 'hire', best.id)
     if (s.energy < 25 || s.stress > 65) send(s, 'act', 'rest')
     else if (s.skill < 68) send(s, 'act', s.cash > 1300000 ? 'course' : 'study')
     else if (s.rep < 65) send(s, 'act', 'help')
@@ -276,6 +278,7 @@ test('neighborhood loan requires trust, never increases wealth and is fully amor
     [15, 12000000],
     [40, 24000000],
   ]) {
+    s.days += 14
     s.rep = rep
     const wealth = netWorth(s)
     send(s, 'borrow')
@@ -286,9 +289,12 @@ test('neighborhood loan requires trust, never increases wealth and is fully amor
     assert.equal(s.debt, 0)
     assert.equal(netWorth(s), wealth)
   }
+  s.days += 14
+  s.cash = 5e7
   send(s, 'borrow')
   send(s, 'speed', 1)
   s.next = 300
+  for (let i = 0; i < 31; i++) assert.equal(send(s, 'tick').receipt?.installment || 0, 0)
   for (let m = 1; m <= 4; m++) {
     const total = daysIn(s.date)
     let fb
@@ -321,7 +327,13 @@ test('selected working area matches each contract, and home purchase changes the
 test('phone calls do not move the player and a new house replaces rent without deleting assets', async () => {
   const { sceneFor, places } = await import('../src/content.js')
   const s = makeState()
+  assert.ok(!dispatch(s, 'place', 2).ok)
+  send(s, 'hire', 'shop')
   for (const [k, p] of places.entries()) {
+    if (p.project) {
+      assert.ok(!dispatch(s, 'place', k).ok)
+      s.city.projects[p.id] = true
+    }
     send(s, 'place', k)
     assert.ok(sceneFor(s).title)
     for (const a of p.actions) assert.ok(actions[a])

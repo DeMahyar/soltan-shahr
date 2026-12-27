@@ -10,15 +10,18 @@ export const stats = {
 }
 export const months = 'فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند'.split(' ')
 export const places = [
-  { id: 'home', name: 'خانه من', actions: ['rest', 'tea', 'study', 'doctor'] },
+  { id: 'home', name: 'اتاق اجاره‌ای', actions: ['rest', 'tea', 'study', 'call'] },
   { id: 'street', name: 'محله', actions: ['walk', 'odd', 'visit', 'doctor'] },
-  { id: 'work', name: 'محل کار', actions: ['extra', 'apprentice', 'tea', 'study'] },
+  { id: 'work', name: 'محل کار', actions: ['extra', 'apprentice', 'tea', 'call'] },
   { id: 'bakery', name: 'نانوایی', actions: ['bread', 'help', 'call'] },
-  { id: 'boutique', name: 'فروشگاه پوشاک', actions: ['visit', 'walk'] },
+  { id: 'boutique', name: 'فروشگاه پوشاک', actions: ['call'] },
   { id: 'showroom', name: 'نمایشگاه خودرو', actions: ['order', 'call'] },
   { id: 'garage', name: 'تعمیرگاه', actions: ['course', 'odd'] },
-  { id: 'office', name: 'شرکت', actions: ['order', 'college'] },
-  { id: 'grocery', name: 'سوپرمارکت', actions: ['help', 'odd', 'tea'] },
+  { id: 'office', name: 'دفتر کار', actions: ['order', 'college'] },
+  { id: 'grocery', name: 'خواربارفروشی', actions: ['help', 'odd', 'tea'] },
+  { id: 'park', name: 'پارک محله', project: true, actions: ['walk', 'visit', 'call'] },
+  { id: 'school', name: 'هنرستان', project: true, actions: ['study', 'course', 'college'] },
+  { id: 'hospital', name: 'بیمارستان', project: true, actions: ['doctor', 'rest'] },
 ]
 export const jobs = [
   // id, name, outfit, salary, skill, reputation, hours, energy cost, stress, morale, equipment
@@ -74,17 +77,28 @@ export function sceneFor(s, place = s.place) {
   if (place === 0 && s.owned.apartment) return { photo: 'apartment', title: 'آپارتمان من' }
   if (place === 2 && s.job) {
     const photo = workplaces[s.job] || 'work'
-    return { photo, title: workplaceTitles[photo] }
+    return {
+      photo,
+      title:
+        { barista: 'پیشخوان کافه', mechanic: 'تعمیرگاه', labor: 'کارگاه ساختمانی' }[s.job] ||
+        workplaceTitles[photo],
+    }
   }
   return { photo: places[place].id === 'grocery' ? 'work' : places[place].id, title: places[place].name }
 }
 
 export const assets = {
+  phone: {
+    name: 'گوشی هوشمند',
+    icon: 'phone',
+    price: 2800000,
+    tip: '۳ پروژه در هفته و ۱۸٪ دستمزد بیشتر برای هر پروژه',
+  },
   suit: {
     name: 'کت شیک',
     icon: 'shirt',
     price: 1700000,
-    tip: 'پوشش تازه و ۵ واحد اعتبار',
+    tip: 'پوشش رسمی و تا ۵ اعتبار',
     effects: { rep: 5 },
   },
   laptop: {
@@ -97,7 +111,7 @@ export const assets = {
     name: 'موتور شهری',
     icon: 'bike',
     price: 12000000,
-    tip: 'امکان پیک شدن و صرفه‌جویی ماهانه ۳۰۰ هزار تومان',
+    tip: 'امکان پیک شدن و صرفه‌جویی ماهانه ۳۰۰٬۰۰۰ تومان',
   },
   stand: {
     name: 'دکه چای',
@@ -110,14 +124,14 @@ export const assets = {
     name: 'خودروی شهری',
     icon: 'car',
     price: 48000000,
-    tip: 'امکان مسافرکشی و یک واحد خستگی کمتر در روز کاری',
+    tip: 'مسافرکشی و تا یک واحد خستگی کمتر · هزینهٔ ماهانه ۶۵۰٬۰۰۰ تومان',
     cost: 650000,
   },
   apartment: {
     name: 'آپارتمان نقلی',
     icon: 'home',
     price: 95000000,
-    tip: 'حذف اجاره، دکور تازه و ۱۰ واحد اعتبار',
+    tip: 'سکونت یا دریافت اجاره در کنار خانه‌های دیگر',
     effects: { rep: 10 },
   },
   store: {
@@ -131,21 +145,21 @@ export const assets = {
     name: 'پنت‌هاوس',
     icon: 'home',
     price: 275000000,
-    tip: 'منظرهٔ شهر، حذف اجاره و ۱۵ اعتبار',
+    tip: 'خانهٔ قبلی ماهانه ۲٬۷۵۰٬۰۰۰ تومان اجاره می‌آورد. یک شادی در روز',
     effects: { rep: 15 },
   },
   villa: {
     name: 'ویلای لواسان',
     icon: 'home',
     price: 490000000,
-    tip: 'خانهٔ باغ‌دار، حذف اجاره و ۲۰ اعتبار',
+    tip: 'درآمد اجاره از خانهٔ اضافی و کاهش روزانه دو استرس',
     effects: { rep: 20 },
   },
 }
 export const meals = [
-  { name: 'اقتصادی', cost: 850000, tip: 'روزهای زوج یک واحد افت شادی' },
+  { name: 'اقتصادی', cost: 850000, tip: 'روزهای زوج ۲ شادی و یک انرژی کمتر' },
   { name: 'غذای خانگی', cost: 1600000, tip: 'هر سه روز یک واحد سلامت' },
-  { name: 'سفره رنگین', cost: 3250000, tip: 'روزانه یک واحد سلامت و یک واحد شادی' },
+  { name: 'سفره رنگین', cost: 3250000, tip: 'روزانه یک سلامت، یک شادی و دو انرژی' },
 ]
 export const actions = {
   bread: { name: 'صبحانه با سنگک داغ', icon: 'tea', e: { cash: -65000, energy: 18, joy: 6, health: 2 } },
@@ -154,7 +168,7 @@ export const actions = {
     icon: 'moon',
     e: { energy: 34, stress: -15, health: 4 },
     off: true,
-    tip: 'مرخصی بدون حقوق',
+    tip: 'بدون حقوق و پاداش جمعه. غیبت طولانی به اخراج می‌انجامد',
   },
   tea: { name: 'چای و نبات', icon: 'tea', e: { cash: -35000, joy: 6, energy: 12, stress: -8 } },
   walk: { name: 'قدم زدن در پارک', icon: 'tree', e: { health: 6, joy: 6, stress: -7, energy: -3 } },
@@ -185,9 +199,9 @@ export const actions = {
   order: { name: 'گرفتن پروژه آزاد', icon: 'laptop', e: { energy: -14, stress: 5, skill: 1 }, min: 12 },
 }
 export const goals = [
-  ['اولین قدم', 'یک شغل پیدا کن', 350000, (s) => !!s.job, 'jobs'],
+  ['اولین قدم', 'یک شغل پیدا کن.', 350000, (s) => !!s.job || s.record.peakJob > 0, 'jobs'],
   ['دست به آچار', 'مهارتت را به ۱۰ برسان.', 650000, (s) => s.skill >= 10, 'learn'],
-  ['طعم حقوق', 'اولین حقوق ماهانه را بگیر.', 1000000, (s) => s.paid > 0, 'finance'],
+  ['طعم حقوق', 'حداقل ۱۵ روز کار کن و پایان ماه حقوق بگیر.', 1000000, (s) => s.paid > 0, 'finance'],
   ['خوش‌نام محله', '۲۰ اعتبار اجتماعی به دست بیاور.', 1800000, (s) => s.rep >= 20, 'phone'],
   [
     'پول برایت کار می‌کند',
@@ -205,9 +219,9 @@ export const goals = [
   ],
   [
     'سلطان شهر',
-    'با اعتبار ۶۵ به ثروت خالص ۳۵۰ میلیون تومان برس.',
+    '۸ ماه کار مؤثر، اعتبار ۶۵ و ثروت خالص ۳۵۰٬۰۰۰٬۰۰۰ تومان',
     25000000,
-    (s, wealth) => s.rep >= 65 && wealth >= 350000000,
+    (s, wealth) => s.rep >= 65 && wealth >= 350000000 && s.paid >= 8,
     'assets',
   ],
 ].map(([name, tip, reward, done, target]) => ({ name, tip, reward, done, target }))

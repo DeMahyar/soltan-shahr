@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 const mime = {
   '.html': 'text/html; charset=utf-8',
+  '.mp3': 'audio/mpeg',
   '.webp': 'image/webp',
   '.png': 'image/png',
   '.js': 'application/javascript; charset=utf-8',
@@ -18,7 +19,7 @@ createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname
     const asset = path === '/' ? '/index.html' : path
-    if (!/^\/(art\/)?[a-zA-Z0-9._-]+$/.test(asset) || !mime[extname(asset)]) throw new Error()
+    if (!/^\/((art|audio)\/)?[a-zA-Z0-9._-]+$/.test(asset) || !mime[extname(asset)]) throw new Error()
     const bytes = await readFile('dist' + asset)
     res.writeHead(200, {
       'Content-Type': mime[extname(asset)],

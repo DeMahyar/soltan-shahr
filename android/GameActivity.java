@@ -27,6 +27,7 @@ public final class GameActivity extends Activity {
         if (name.endsWith(".css")) return "text/css";
         if (name.endsWith(".woff2")) return "font/woff2";
         if (name.endsWith(".png")) return "image/png";
+        if (name.endsWith(".mp3")) return "audio/mpeg";
         if (name.endsWith(".webp")) return "image/webp";
         if (name.endsWith(".webmanifest")) return "application/manifest+json";
         return "text/html";
@@ -39,7 +40,7 @@ public final class GameActivity extends Activity {
             Uri uri=request.getUrl();
             String path=uri.getPath();
             if ("https".equals(uri.getScheme()) && "game.local".equals(uri.getHost()) &&
-                    path != null && path.matches("/(art/)?[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+")) {
+                    path != null && path.matches("/((art|audio)/)?[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+")) {
                 try {
                     String mime=contentType(path);
                     String encoding=(mime.startsWith("text") || mime.startsWith("application")) ? "UTF-8" : null;
@@ -91,7 +92,9 @@ public final class GameActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
-        settings.setSupportZoom(false);
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         game.setWebViewClient(new LocalContent());
         root.addView(game);

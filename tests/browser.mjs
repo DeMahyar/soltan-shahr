@@ -39,6 +39,12 @@ const inspect = async (name) => {
   const result = await page.evaluate(() => {
     const size = (el) => el.getBoundingClientRect()
     const bad = []
+    for (const el of document.querySelectorAll('button,input')) {
+      if (!el.offsetWidth || el.closest('[inert]')) continue
+      const r = size(el)
+      if (r.width < 39.9 || r.height < 39.9)
+        bad.push((el.dataset.do || el.id) + ' ' + r.width + 'x' + r.height)
+    }
     for (const el of document.querySelectorAll(
       '#stage header button,nav button,nav button span,.clock,.clock button,.quest,.action-goal,.sheet-body',
     )) {
@@ -98,6 +104,7 @@ try {
     }
   })
   await page.goto(url)
+  await page.locator('[data-do="guide:skip"]').tap()
   await ready()
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
@@ -139,12 +146,16 @@ try {
     'finance',
     'stats',
     'map',
+    'city',
+    'contracts',
     'time',
     'settings',
     'quick',
     'goals',
     'bonus',
   ]) {
+    if (route === 'contracts') await click('open:phone')
+    if (route === 'city') await click('open:assets')
     if (route === 'custom') await click('open:profile')
     if (['quick', 'goals', 'bonus'].includes(route)) await click('open:life')
     await click('open:' + route)
@@ -166,7 +177,7 @@ try {
   assert.deepEqual((await state()).person, { name: 'نگین', gender: 1, hair: 1, face: 1, shirt: 1 })
   await click('open:map')
   await click('place:0')
-  assert.equal(await page.locator('#location').textContent(), 'خانه من')
+  assert.equal(await page.locator('#location').textContent(), 'اتاق اجاره‌ای')
   await click('open:map')
   await click('place:1')
   await page.waitForTimeout(600)
@@ -220,6 +231,8 @@ try {
   await save(sample)
   await click('open:time')
   await click('speed:5')
+  assert.equal(await doc(), 'time')
+  await click('close')
   await page.waitForSelector('[data-page="receipt"]', { timeout: 4500 })
   await view('pay')
   assert.equal((await state()).date.m, 2)

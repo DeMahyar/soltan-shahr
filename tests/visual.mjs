@@ -61,6 +61,7 @@ try {
     if (s) localStorage.setItem('soltan-shahr-v1', s)
   })
   await p.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/')
+  await p.locator('[data-do="guide:skip"]').tap()
   await p.waitForSelector('#person svg')
   const scene = async (s) => {
     await p.evaluate((s) => sessionStorage.setItem('scenario', JSON.stringify(s)), s)
@@ -105,8 +106,8 @@ try {
   const movement = await p
     .locator('#actor')
     .evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName))
-  for (const expected of ['blink', 'breath', 'explain', 'look', 'wrist'])
-    assert.ok(movement.includes(expected))
+  for (const expected of ['blink', 'breath', 'weightShift', 'look', 'fingers'])
+    assert.ok(movement.includes(expected), expected + ' missing from ' + movement.join(', '))
   await p.emulateMedia({ reducedMotion: 'reduce' })
   for (let gender = 0; gender < 2; gender++) {
     for (const [index, job] of [null, null, null, null, 'shop', 'mechanic', 'rider'].entries()) {
