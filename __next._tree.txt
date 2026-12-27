@@ -1,4 +1,4 @@
 :HL["/soltan-shahr/_next/static/chunks/3c4a0sc6vehyh.css","style"]
 :HL["/soltan-shahr/fonts/Vazirmatn.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"89Z0K4GTsPUrAkNVeKmL1","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Sjh8ik1IU8PMM-4_4_vIv","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
