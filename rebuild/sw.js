@@ -1,10 +1,10 @@
 // Offline support: pre-cache every game asset, cache build chunks on first use.
-const CACHE = "soltan-d89e9c06";
-const ASSETS = ["/a/biz/cafe.webp", "/a/biz/factory.webp", "/a/biz/garage.webp", "/a/biz/grocery.webp", "/a/biz/online.webp", "/a/biz/realestate.webp", "/a/biz/restaurant.webp", "/a/biz/software.webp", "/a/biz/transport.webp", "/a/hero/mid-celebrate.webp", "/a/hero/mid-happy.webp", "/a/hero/mid-idle.webp", "/a/hero/mid-phone.webp", "/a/hero/mid-sad.webp", "/a/hero/mid-sick.webp", "/a/hero/mid-think.webp", "/a/hero/mid-tired.webp", "/a/hero/poor-celebrate.webp", "/a/hero/poor-happy.webp", "/a/hero/poor-idle.webp", "/a/hero/poor-phone.webp", "/a/hero/poor-sad.webp", "/a/hero/poor-sick.webp", "/a/hero/poor-think.webp", "/a/hero/poor-tired.webp", "/a/hero/rich-celebrate.webp", "/a/hero/rich-happy.webp", "/a/hero/rich-idle.webp", "/a/hero/rich-phone.webp", "/a/hero/rich-sad.webp", "/a/hero/rich-sick.webp", "/a/hero/rich-think.webp", "/a/hero/rich-tired.webp", "/a/home/apartment.webp", "/a/home/luxury.webp", "/a/home/modern.webp", "/a/home/penthouse.webp", "/a/home/room.webp", "/a/home/shed.webp", "/a/home/villa.webp", "/a/home/yard.webp", "/a/icon-192.png", "/a/icon-512.png", "/a/item/ash.webp", "/a/item/bed.webp", "/a/item/books.webp", "/a/item/bread.webp", "/a/item/feast.webp", "/a/item/fridge.webp", "/a/item/ghormeh.webp", "/a/item/gym.webp", "/a/item/kebab.webp", "/a/item/laptop.webp", "/a/item/medkit.webp", "/a/item/phone1.webp", "/a/item/phone2.webp", "/a/item/phone3.webp", "/a/item/tv.webp", "/a/outfit/bomber.webp", "/a/outfit/courier.webp", "/a/outfit/doctor.webp", "/a/outfit/guide.webp", "/a/outfit/luxury.webp", "/a/outfit/office.webp", "/a/outfit/sport.webp", "/a/outfit/work.webp", "/a/splash.webp", "/a/veh/bicycle.webp", "/a/veh/motor.webp", "/a/veh/pride.webp", "/a/veh/sedan.webp", "/a/veh/sport.webp", "/a/veh/suv.webp"];
+const CACHE = "soltan-da39a3ee";
+const ASSETS = [];
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(["/", "/manifest.webmanifest", ...ASSETS]);
+    await c.addAll(["/", "/soltan-shahr/rebuild/manifest.webmanifest", ...ASSETS]);
     const html = await (await c.match("/")).text();
     const chunks = [...new Set(html.match(/\/_next\/static\/[^"'\\ )]+/g) || [])];
     await Promise.all(chunks.map((u) => c.add(u).catch(() => {})));
