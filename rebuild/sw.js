@@ -1,29 +1,18 @@
-// Offline support: pre-cache every game asset, cache build chunks on first use.
-const CACHE = "soltan-da39a3ee";
-const ASSETS = [];
-self.addEventListener("install", (e) => {
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    await c.addAll(["/", "/soltan-shahr/rebuild/manifest.webmanifest", ...ASSETS]);
-    const html = await (await c.match("/")).text();
-    const chunks = [...new Set(html.match(/\/_next\/static\/[^"'\\ )]+/g) || [])];
-    await Promise.all(chunks.map((u) => c.add(u).catch(() => {})));
-    // fonts referenced from the built stylesheet
-    for (const css of chunks.filter((u) => u.endsWith(".css"))) {
-      const text = await (await fetch(css)).text();
-      const fonts = [...text.matchAll(/url\(([^)]+\.woff2)[^)]*\)/g)].map((m) => new URL(m[1].replace(/["']/g, ""), new URL(css, self.location.origin)).pathname);
-      await Promise.all(fonts.map((u) => c.add(u).catch(() => {})));
-    }
-    await self.skipWaiting();
+const TYPES={webp:'image/webp',png:'image/png',woff2:'font/woff2',svg:'image/svg+xml'};
+self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);
+  if(!(/\/(a|fonts)\//.test(u.pathname))||u.pathname.endsWith('.b64'))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open('soltan-assets-v5');
+    const hit=await cache.match(e.request); if(hit)return hit;
+    const r=await fetch(u.pathname+'.b64'); if(!r.ok)return r;
+    const b64=(await r.text()).trim();
+    const bin=atob(b64); const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const ext=u.pathname.split('.').pop();
+    const resp=new Response(bytes,{headers:{'Content-Type':TYPES[ext]||'application/octet-stream','Cache-Control':'public, max-age=31536000, immutable'}});
+    cache.put(e.request,resp.clone()); return resp;
   })());
-});
-self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
-});
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  const put = (res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; };
-  if (e.request.mode === "navigate") e.respondWith(fetch(e.request).then(put).catch(() => caches.match("/")));
-  else e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(put)));
 });
