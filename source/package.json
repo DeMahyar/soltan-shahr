@@ -1,0 +1,46 @@
+{
+  "name": "soltan-shahr",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "rm -rf /tmp/sim && tsc -p scripts/tsconfig.sim.json && node --test /tmp/sim/tests/game.test.js",
+    "sim": "rm -rf /tmp/sim && tsc -p scripts/tsconfig.sim.json && node /tmp/sim/scripts/sim.js",
+    "prebuild": "node scripts/gen-sw.js",
+    "build:static": "bash scripts/build-static.sh",
+    "apk": "bash scripts/build-apk.sh",
+    "test:mobile": "node tests/mobile.cjs",
+    "test:layers": "node tests/layers.cjs",
+    "test:arcade": "node tests/arcade.cjs",
+    "test:audio": "node tests/audio.cjs",
+    "test:offline": "node tests/offline.cjs"
+  },
+  "dependencies": {
+    "dotenv": "17.3.1",
+    "drizzle-orm": "0.45.2",
+    "next": "16.4.6",
+    "pg": "8.20.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "vazirmatn": "^33.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.17",
+    "@types/node": "22.19.15",
+    "@types/pg": "8.18.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.10",
+    "esbuild": "0.25.12",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.4.6",
+    "playwright": "1.58.2",
+    "postcss": "8.5.23",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3"
+  },
+  "version": "1.0.5"
+}
