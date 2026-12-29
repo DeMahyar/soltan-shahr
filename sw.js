@@ -5,7 +5,7 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(!(/\/(a|fonts)\//.test(u.pathname))||u.pathname.endsWith('.b64'))return;
   e.respondWith((async()=>{
-    const cache=await caches.open('soltan-assets-v8');
+    const cache=await caches.open('soltan-assets-v9');
     const hit=await cache.match(e.request); if(hit)return hit;
     const r=await fetch(u.pathname+'.b64'); if(!r.ok)return r;
     const b64=(await r.text()).trim();
