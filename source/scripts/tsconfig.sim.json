@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "es2022", "module": "commonjs", "moduleResolution": "node10", "strict": true, "skipLibCheck": true,
+    "outDir": "/tmp/sim", "rootDir": "..", "resolveJsonModule": true, "esModuleInterop": true, "types": ["node"]
+  },
+  "include": ["sim.ts", "../tests/*.ts"]
+}

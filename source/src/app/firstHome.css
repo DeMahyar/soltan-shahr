@@ -1,0 +1,124 @@
+.first-home #home-next {
+  /* Only the CTA takes the press effect, never the whole scene. */
+  scale: 1;
+  filter: none;
+  transition: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(180deg, #30184565, transparent 32%, transparent 71%, #23113cba),
+    url("/a/home/first-street.webp") 58% center/cover;
+  color: #271740;
+  isolation: isolate;
+}
+.first-thought {
+  position: absolute;
+  bottom: 67%;
+  right: 7%;
+  width: 86%;
+  padding: 5.7cqw 4cqw 3.6cqw;
+  background: linear-gradient(#fffefa, #f1e5ff);
+  border: 3px solid #2e1b4e;
+  border-radius: 7cqw;
+  box-shadow:
+    inset 0 -4px #d8c6f6,
+    0 5px #2713366b;
+  z-index: 2;
+  font-weight: 850;
+  font-size: min(4.85cqw, 2.7dvh);
+  line-height: 1.75;
+  text-align: right;
+}
+.first-thought:after {
+  content: "";
+  position: absolute;
+  bottom: -3.2cqw;
+  right: 53%;
+  width: 6cqw;
+  height: 6cqw;
+  background: #f1e5ff;
+  border: solid #2e1b4e;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) skew(9deg, 9deg);
+}
+.first-thought strong {
+  position: absolute;
+  right: 6%;
+  top: -5.5cqw;
+  line-height: 1.6;
+  font-size: 5cqw;
+  transform: rotate(3deg);
+  border-radius: 4cqw;
+  border: 2.5px solid #281343;
+  background: linear-gradient(#ffe964, #ffad24);
+  padding: 0 6cqw;
+  box-shadow: 0 2px #321745;
+}
+.first-thought span {
+  display: block;
+  min-height: 5.25em;
+  align-content: center;
+  animation: thought-in 0.23s ease-out;
+}
+.first-kaveh {
+  position: absolute;
+  bottom: 13%;
+  height: 51%;
+  width: 67%;
+  left: 10%;
+  display: flex;
+  justify-content: center;
+}
+.first-kaveh:before {
+  content: "";
+  position: absolute;
+  bottom: -1%;
+  width: min(66%, 19dvh);
+  height: 4.2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #271921d9 15%, #341e2999 43%, transparent 73%);
+  filter: blur(1px);
+}
+.first-kaveh img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  position: relative;
+  filter: drop-shadow(3px 3px 3px #2414304a);
+}
+.home-action {
+  position: absolute;
+  bottom: max(3%, env(safe-area-inset-bottom));
+  right: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  font-size: min(5.3cqw, 3.2dvh);
+  font-weight: 950;
+  min-width: 42%;
+  height: min(13cqw, 8dvh);
+  border-radius: 50px;
+  border: 3px solid #2c144e;
+  background: linear-gradient(#ffe164, #ff9123);
+  box-shadow:
+    0 4px #32174f,
+    inset 0 3px #fff8ac;
+}
+#home-next:active .home-action {
+  transform: translateY(3px);
+}
+@keyframes thought-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-thought span {
+    animation: none;
+  }
+}

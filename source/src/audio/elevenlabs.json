@@ -1,0 +1,68 @@
+{
+  "model_id": "eleven_v4",
+  "model_parameters": {},
+  "settings": "ElevenLabs Flow defaults. Directions and pauses are for generation only.",
+  "roles": {
+    "naser": {
+      "title": "Behdad - Deep, Slightly raspy",
+      "voice_id": "VRh7JKjRinXloWyY9m6H"
+    },
+    "kaveh": {
+      "title": "Bardia",
+      "voice_id": "HK9tza8tUQIeuBhqxjjw"
+    }
+  },
+  "tutorial": {
+    "role": "naser",
+    "direction": "[warm, gravelly elderly man, brisk and friendly]",
+    "separator": "[long pause]",
+    "clips": {
+      "intro_m": [
+        0,
+        8.38
+      ],
+      "needs": [
+        9,
+        20.86
+      ],
+      "work": [
+        21.35,
+        28.65
+      ],
+      "money": [
+        28.92,
+        38.68
+      ],
+      "care": [
+        38.94,
+        43.2
+      ],
+      "goal": [
+        43.41,
+        48.77
+      ],
+      "path": [
+        48.93,
+        59.6
+      ]
+    },
+    "postprocess": {
+      "sample_rate_override": 42600,
+      "atempo": 1.19,
+      "lufs": -18
+    }
+  },
+  "firstHome": {
+    "role": "kaveh",
+    "directions": [
+      "[weary]",
+      "[determined]"
+    ],
+    "separator": "[long pause]",
+    "clips": [
+      "kaveh/0.mp3",
+      "kaveh/1.mp3"
+    ],
+    "lufs": -18
+  }
+}
