@@ -1,6 +1,5 @@
-:HL["/soltan-shahr/_next/static/chunks/1e3hqhsw12a74.css","style"]
+:HL["/soltan-shahr/_next/static/chunks/0ztbvab8d55x3.css","style"]
 :HL["/soltan-shahr/a/launch.webp","image",{"fetchPriority":"high"}]
 :HL["/soltan-shahr/fonts/Vazirmatn.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
-:HL["/soltan-shahr/a/audio/loading.mp3","fetch",{"crossOrigin":"anonymous"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"tkP6Ey0fNo70eajMKalXv","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"O-Zbbrs3Z1txStz2vXeG8","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
